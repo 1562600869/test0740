@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>宠物寄养管理系统</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: #f5f7fa;
+    color: #333;
+    padding: 20px;
+}
+.container { max-width: 1400px; margin: 0 auto; }
+h1 { text-align: center; margin-bottom: 30px; color: #2c3e50; }
+.tabs { display: flex; gap: 5px; margin-bottom: 20px; border-bottom: 2px solid #e0e0e0; flex-wrap: wrap; }
+.tab {
+    padding: 12px 24px;
+    background: #ecf0f1;
+    border: none;
+    border-radius: 8px 8px 0 0;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.3s;
+}
+.tab:hover { background: #d5dbdb; }
+.tab.active { background: #3498db; color: white; }
+.tab-content { display: none; background: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+.tab-content.active { display: block; }
+.stats-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-bottom: 20px;
+}
+.stat-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 20px;
+    border-radius: 8px;
+    text-align: center;
+}
+.stat-card h3 { font-size: 14px; margin-bottom: 8px; opacity: 0.9; }
+.stat-card .value { font-size: 28px; font-weight: bold; }
+.stat-card .sub { font-size: 12px; opacity: 0.8; margin-top: 5px; }
+.form-section {
+    background: #f8f9fa;
+    padding: 20px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+.form-section h3 { margin-bottom: 15px; color: #2c3e50; }
+.form-row { display: flex; gap: 15px; margin-bottom: 15px; flex-wrap: wrap; }
+.form-group { flex: 1; min-width: 150px; }
+.form-group label { display: block; margin-bottom: 5px; font-size: 13px; color: #555; font-weight: 500; }
+.form-group input, .form-group select, .form-group textarea {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 14px;
+    font-family: inherit;
+}
+.form-group textarea { resize: vertical; min-height: 60px; }
+.btn {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    transition: all 0.2s;
+}
+.btn-primary { background: #3498db; color: white; }
+.btn-primary:hover { background: #2980b9; }
+.btn-success { background: #27ae60; color: white; }
+.btn-success:hover { background: #219a52; }
+.btn-warning { background: #f39c12; color: white; }
+.btn-warning:hover { background: #e67e22; }
+.btn-danger { background: #e74c3c; color: white; }
+.btn-danger:hover { background: #c0392b; }
+.btn-secondary { background: #95a5a6; color: white; }
+.btn-secondary:hover { background: #7f8c8d; }
+.btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e0e0e0; font-size: 13px; }
+th { background: #f8f9fa; font-weight: 600; color: #2c3e50; }
+tr:hover { background: #f8f9fa; }
+.badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 500;
+}
+.badge-active { background: #d5f5e3; color: #1e8449; }
+.badge-completed { background: #d6eaf8; color: #1a5276; }
+.badge-cancelled { background: #fadbd8; color: #922b21; }
+.badge-normal { background: #d5f5e3; color: #1e8449; }
+.badge-deviating { background: #fef9e7; color: #7d6608; }
+.badge-poor { background: #fadbd8; color: #922b21; }
+.empty-state { text-align: center; padding: 40px; color: #95a5a6; }
+.modal {
+    display: none;
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,0.5);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+}
+.modal.active { display: flex; }
+.modal-content {
+    background: white;
+    padding: 30px;
+    border-radius: 8px;
+    max-width: 500px;
+    width: 90%;
+    max-height: 80vh;
+    overflow-y: auto;
+}
+.modal-content h3 { margin-bottom: 20px; color: #2c3e50; }
+.modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+.toast {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    padding: 12px 24px;
+    border-radius: 4px;
+    color: white;
+    font-weight: 500;
+    z-index: 2000;
+    animation: slideIn 0.3s ease;
+}
+.toast.success { background: #27ae60; }
+.toast.error { background: #e74c3c; }
+@keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+}
+.fee-yuan { color: #27ae60; font-weight: bold; }
+.monthly-income {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    color: white;
+    padding: 25px;
+    border-radius: 8px;
+    text-align: center;
+    margin-bottom: 20px;
+}
+.monthly-income h2 { font-size: 16px; margin-bottom: 10px; opacity: 0.9; }
+.monthly-income .amount { font-size: 36px; font-weight: bold; }
+.monthly-income .count { font-size: 14px; opacity: 0.8; margin-top: 8px; }
+.settle-result {
+    background: #eafaf1;
+    border: 1px solid #abebc6;
+    padding: 15px;
+    border-radius: 8px;
+    margin-top: 15px;
+}
+.settle-result p { margin: 5px 0; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>🐾 宠物寄养管理系统</h1>
+
+    <div class="tabs">
+        <button class="tab active" data-tab="pets">宠物档案</button>
+        <button class="tab" data-tab="bookings">寄养预约</button>
+        <button class="tab" data-tab="records">每日照料</button>
+        <button class="tab" data-tab="income">本月收入</button>
+    </div>
+
+    <!-- 宠物档案 -->
+    <div class="tab-content active" id="pets">
+        <div class="form-section">
+            <h3>添加宠物</h3>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>宠物名 *</label>
+                    <input type="text" id="pet-name" placeholder="如：旺财">
+                </div>
+                <div class="form-group">
+                    <label>宠物类型 *</label>
+                    <select id="pet-type">
+                        <option value="狗">狗</option>
+                        <option value="猫">猫</option>
+                        <option value="兔子">兔子</option>
+                        <option value="鸟">鸟</option>
+                        <option value="其他">其他</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>主人姓名 *</label>
+                    <input type="text" id="pet-owner" placeholder="如：张三">
+                </div>
+                <div class="form-group">
+                    <label>主人电话 *</label>
+                    <input type="text" id="pet-phone" placeholder="如：13800138000">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>特殊说明（饮食禁忌等）</label>
+                    <textarea id="pet-notes" placeholder="如：对牛肉过敏，每天需遛弯2次"></textarea>
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="createPet()">添加宠物</button>
+        </div>
+
+        <h3>宠物列表</h3>
+        <table id="pets-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>宠物名</th>
+                    <th>类型</th>
+                    <th>主人姓名</th>
+                    <th>主人电话</th>
+                    <th>特殊说明</th>
+                    <th>创建时间</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody id="pets-tbody"></tbody>
+        </table>
+        <div class="empty-state" id="pets-empty" style="display:none;">暂无宠物档案</div>
+    </div>
+
+    <!-- 寄养预约 -->
+    <div class="tab-content" id="bookings">
+        <div class="stats-bar">
+            <div class="stat-card">
+                <h3>进行中寄养</h3>
+                <div class="value" id="active-bookings-count">0</div>
+            </div>
+            <div class="stat-card" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);">
+                <h3>已完成寄养</h3>
+                <div class="value" id="completed-bookings-count">0</div>
+            </div>
+            <div class="stat-card" style="background: linear-gradient(135deg, #fc4a1a 0%, #f7b733 100%);">
+                <h3>本月收入</h3>
+                <div class="value" id="bookings-monthly-income">¥0.00</div>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h3>新建预约</h3>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>选择宠物 *</label>
+                    <select id="booking-pet"></select>
+                </div>
+                <div class="form-group">
+                    <label>入住日期 *</label>
+                    <input type="date" id="booking-checkin">
+                </div>
+                <div class="form-group">
+                    <label>离开日期 *</label>
+                    <input type="date" id="booking-checkout">
+                </div>
+                <div class="form-group">
+                    <label>每日费用（分）*</label>
+                    <input type="number" id="booking-daily-fee" placeholder="如：10000 = 100元/天" min="1">
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="createBooking()">创建预约</button>
+            <span id="booking-preview" style="margin-left:15px; color:#666;"></span>
+        </div>
+
+        <h3>预约列表</h3>
+        <table id="bookings-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>宠物</th>
+                    <th>主人</th>
+                    <th>入住日期</th>
+                    <th>离开日期</th>
+                    <th>天数</th>
+                    <th>日费用</th>
+                    <th>总费用</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody id="bookings-tbody"></tbody>
+        </table>
+        <div class="empty-state" id="bookings-empty" style="display:none;">暂无寄养预约</div>
+    </div>
+
+    <!-- 每日照料 -->
+    <div class="tab-content" id="records">
+        <div class="form-section">
+            <h3>添加照料记录</h3>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>选择预约 *</label>
+                    <select id="record-booking"></select>
+                </div>
+                <div class="form-group">
+                    <label>记录日期 *</label>
+                    <input type="date" id="record-date">
+                </div>
+                <div class="form-group">
+                    <label>精神状态 *</label>
+                    <select id="record-mental">
+                        <option value="正常">正常</option>
+                        <option value="偏差">偏差</option>
+                        <option value="较差">较差</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>饮食状况</label>
+                    <input type="text" id="record-diet" placeholder="如：正常进食，食量良好">
+                </div>
+                <div class="form-group">
+                    <label>备注</label>
+                    <input type="text" id="record-notes" placeholder="如：今天很活泼，玩了1小时">
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="createRecord()">添加记录</button>
+        </div>
+
+        <h3>照料记录列表</h3>
+        <table id="records-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>宠物</th>
+                    <th>记录日期</th>
+                    <th>饮食状况</th>
+                    <th>精神状态</th>
+                    <th>备注</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody id="records-tbody"></tbody>
+        </table>
+        <div class="empty-state" id="records-empty" style="display:none;">暂无照料记录</div>
+    </div>
+
+    <!-- 本月收入 -->
+    <div class="tab-content" id="income">
+        <div class="monthly-income">
+            <h2 id="income-month-title">2024年1月 收入统计</h2>
+            <div class="amount" id="income-total">¥0.00</div>
+            <div class="count" id="income-count">共完成 0 单寄养</div>
+        </div>
+
+        <h3>本月完成订单明细</h3>
+        <table id="income-table">
+            <thead>
+                <tr>
+                    <th>订单ID</th>
+                    <th>宠物名</th>
+                    <th>主人</th>
+                    <th>入住</th>
+                    <th>离开</th>
+                    <th>天数</th>
+                    <th>日费用</th>
+                    <th>总费用</th>
+                </tr>
+            </thead>
+            <tbody id="income-tbody"></tbody>
+        </table>
+        <div class="empty-state" id="income-empty" style="display:none;">本月暂无完成订单</div>
+    </div>
+</div>
+
+<!-- 编辑宠物弹窗 -->
+<div class="modal" id="pet-modal">
+    <div class="modal-content">
+        <h3>编辑宠物档案</h3>
+        <input type="hidden" id="edit-pet-id">
+        <div class="form-row">
+            <div class="form-group">
+                <label>宠物名 *</label>
+                <input type="text" id="edit-pet-name">
+            </div>
+            <div class="form-group">
+                <label>宠物类型 *</label>
+                <select id="edit-pet-type">
+                    <option value="狗">狗</option>
+                    <option value="猫">猫</option>
+                    <option value="兔子">兔子</option>
+                    <option value="鸟">鸟</option>
+                    <option value="其他">其他</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>主人姓名 *</label>
+                <input type="text" id="edit-pet-owner">
+            </div>
+            <div class="form-group">
+                <label>主人电话 *</label>
+                <input type="text" id="edit-pet-phone">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>特殊说明</label>
+                <textarea id="edit-pet-notes"></textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('pet-modal')">取消</button>
+            <button class="btn btn-primary" onclick="updatePet()">保存</button>
+        </div>
+    </div>
+</div>
+
+<!-- 编辑预约弹窗 -->
+<div class="modal" id="booking-modal">
+    <div class="modal-content">
+        <h3>编辑预约</h3>
+        <input type="hidden" id="edit-booking-id">
+        <div class="form-row">
+            <div class="form-group">
+                <label>选择宠物 *</label>
+                <select id="edit-booking-pet"></select>
+            </div>
+            <div class="form-group">
+                <label>入住日期 *</label>
+                <input type="date" id="edit-booking-checkin">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>离开日期 *</label>
+                <input type="date" id="edit-booking-checkout">
+            </div>
+            <div class="form-group">
+                <label>每日费用（分）*</label>
+                <input type="number" id="edit-booking-daily-fee" min="1">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>状态</label>
+                <select id="edit-booking-status">
+                    <option value="active">进行中</option>
+                    <option value="completed">已完成</option>
+                    <option value="cancelled">已取消</option>
+                </select>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('booking-modal')">取消</button>
+            <button class="btn btn-primary" onclick="updateBooking()">保存</button>
+        </div>
+    </div>
+</div>
+
+<!-- 编辑记录弹窗 -->
+<div class="modal" id="record-modal">
+    <div class="modal-content">
+        <h3>编辑照料记录</h3>
+        <input type="hidden" id="edit-record-id">
+        <div class="form-row">
+            <div class="form-group">
+                <label>记录日期 *</label>
+                <input type="date" id="edit-record-date">
+            </div>
+            <div class="form-group">
+                <label>精神状态 *</label>
+                <select id="edit-record-mental">
+                    <option value="正常">正常</option>
+                    <option value="偏差">偏差</option>
+                    <option value="较差">较差</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>饮食状况</label>
+                <input type="text" id="edit-record-diet">
+            </div>
+            <div class="form-group">
+                <label>备注</label>
+                <input type="text" id="edit-record-notes">
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('record-modal')">取消</button>
+            <button class="btn btn-primary" onclick="updateRecord()">保存</button>
+        </div>
+    </div>
+</div>
+
+<!-- 结算弹窗 -->
+<div class="modal" id="settle-modal">
+    <div class="modal-content">
+        <h3>结算寄养费用</h3>
+        <input type="hidden" id="settle-booking-id">
+        <div id="settle-result"></div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('settle-modal')">关闭</button>
+            <button class="btn btn-success" onclick="confirmSettle()">确认结算</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const API_BASE = 'http://localhost:5050/api';
+
+let pets = [];
+let bookings = [];
+let records = [];
+
+// Tab切换
+document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById(tab.dataset.tab).classList.add('active');
+        if (tab.dataset.tab === 'income') loadIncome();
+    });
+});
+
+// 初始化日期
+function initDates() {
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('booking-checkin').value = today;
+    document.getElementById('record-date').value = today;
+}
+
+// Toast提示
+function showToast(message, type = 'success') {
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 3000);
+}
+
+// 弹窗控制
+function openModal(id) { document.getElementById(id).classList.add('active'); }
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+// 格式化金额
+function formatYuan(fen) { return '¥' + (fen / 100).toFixed(2); }
+
+// 获取宠物类型emoji
+function getPetEmoji(type) {
+    const emojis = { '狗': '🐕', '猫': '🐱', '兔子': '🐰', '鸟': '🐦', '其他': '🐾' };
+    return emojis[type] || '🐾';
+}
+
+// 获取状态badge
+function getStatusBadge(status) {
+    const map = {
+        'active': '<span class="badge badge-active">进行中</span>',
+        'completed': '<span class="badge badge-completed">已完成</span>',
+        'cancelled': '<span class="badge badge-cancelled">已取消</span>'
+    };
+    return map[status] || status;
+}
+
+function getMentalBadge(status) {
+    const map = {
+        '正常': '<span class="badge badge-normal">正常</span>',
+        '偏差': '<span class="badge badge-deviating">偏差</span>',
+        '较差': '<span class="badge badge-poor">较差</span>'
+    };
+    return map[status] || status;
+}
+
+// 计算天数
+function calcDays(checkin, checkout) {
+    if (!checkin || !checkout) return 0;
+    const d1 = new Date(checkin);
+    const d2 = new Date(checkout);
+    return Math.max(0, Math.ceil((d2 - d1) / (1000 * 60 * 60 * 24)));
+}
+
+// 预约费用预览
+document.getElementById('booking-checkin').addEventListener('change', updateBookingPreview);
+document.getElementById('booking-checkout').addEventListener('change', updateBookingPreview);
+document.getElementById('booking-daily-fee').addEventListener('input', updateBookingPreview);
+
+function updateBookingPreview() {
+    const checkin = document.getElementById('booking-checkin').value;
+    const checkout = document.getElementById('booking-checkout').value;
+    const fee = parseInt(document.getElementById('booking-daily-fee').value) || 0;
+    const days = calcDays(checkin, checkout);
+    const preview = document.getElementById('booking-preview');
+    if (days > 0 && fee > 0) {
+        preview.textContent = `共 ${days} 天，预计费用 ${formatYuan(days * fee)}`;
+    } else {
+        preview.textContent = '';
+    }
+}
+
+// API请求
+async function apiRequest(url, method = 'GET', data = null) {
+    const options = {
+        method,
+        headers: { 'Content-Type': 'application/json' }
+    };
+    if (data) options.body = JSON.stringify(data);
+    const response = await fetch(API_BASE + url, options);
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || '请求失败');
+    return result;
+}
+
+// 加载宠物列表
+async function loadPets() {
+    try {
+        pets = await apiRequest('/pets');
+        renderPets();
+        updatePetSelects();
+    } catch (e) {
+        showToast(e.message, 'error');
+    }
+}
+
+function renderPets() {
+    const tbody = document.getElementById('pets-tbody');
+    const empty = document.getElementById('pets-empty');
+    const table = document.getElementById('pets-table');
+
+    if (pets.length === 0) {
+        table.style.display = 'none';
+        empty.style.display = 'block';
+        return;
+    }
+
+    table.style.display = 'table';
+    empty.style.display = 'none';
+
+    tbody.innerHTML = pets.map(p => `
+        <tr>
+            <td>${p.id}</td>
+            <td>${getPetEmoji(p.type)} ${p.name}</td>
+            <td>${p.type}</td>
+            <td>${p.owner_name}</td>
+            <td>${p.owner_phone}</td>
+            <td>${p.notes || '-'}</td>
+            <td>${new Date(p.created_at).toLocaleString('zh-CN')}</td>
+            <td>
+                <button class="btn btn-warning btn-sm" onclick="editPet(${p.id})">编辑</button>
+                <button class="btn btn-danger btn-sm" onclick="deletePet(${p.id})">删除</button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function updatePetSelects() {
+    const options = pets.map(p => `<option value="${p.id}">${getPetEmoji(p.type)} ${p.name} (${p.owner_name})</option>`).join('');
+    document.getElementById('booking-pet').innerHTML = options;
+    document.getElementById('edit-booking-pet').innerHTML = options;
+}
+
+async function createPet() {
+    const name = document.getElementById('pet-name').value.trim();
+    const type = document.getElementById('pet-type').value;
+    const owner_name = document.getElementById('pet-owner').value.trim();
+    const owner_phone = document.getElementById('pet-phone').value.trim();
+    const notes = document.getElementById('pet-notes').value.trim();
+
+    if (!name || !owner_name || !owner_phone) {
+        showToast('请填写所有必填项', 'error');
+        return;
+    }
+
+    try {
+        await apiRequest('/pets', 'POST', { name, type, owner_name, owner_phone, notes });
+        showToast('宠物添加成功');
+        document.getElementById('pet-name').value = '';
+        document.getElementById('pet-owner').value = '';
+        document.getElementById('pet-phone').value = '';
+        document.getElementById('pet-notes').value = '';
+        loadPets();
+    } catch (e) {
+        showToast(e.message, 'error');
+    }
+}
+
+async function editPet(id) {
+    const pet = pets.find(p => p.id === id);
+    if (!pet) return;
+
+    document.getElementById('edit-pet-id').value = pet.id;
+    document.getElementById('edit-pet-name').value = pet.name;
+    document.getElementById('edit-pet-type').value = pet.type;
+    document.getElementById('edit-pet-owner').value = pet.owner_name;
+    document.getElementById('edit-pet-phone').value = pet.owner_phone;
+    document.getElementById('edit-pet-notes').value = pet.notes || '';
+    openModal('pet-modal');
+}
+
+async function updatePet() {
+    const id = parseInt(document.getElementById('edit-pet-id').value);
+    const data = {
+        name: document.getElementById('edit-pet-name').value.trim(),
+        type: document.getElementById('edit-pet-type').value,
+        owner_name: document.getElementById('edit-pet-owner').value.trim(),
+        owner_phone: document.getElementById('edit-pet-phone').value.trim(),
+        notes: document.getElementById('edit-pet-notes').value.trim()
+    };
+
+    try {
+        await apiRequest(`/pets/${id}`, 'PUT', data);
+        showToast('更新成功');
+        closeModal('pet-modal');
+        loadPets();
+    } catch (e) {
+        showToast(e.message, 'error');
+    }
+}
+
+async function deletePet(id) {
+    if (!confirm('确定要删除该宠物档案吗？相关预约和记录也会被删除。')) return;
+    try {
+        await apiRequest(`/pets/${id}`, 'DELETE');
+        showToast('删除成功');
+        loadPets();
+        loadBookings();
+        loadRecords();
+    } catch (e) {
+        showToast(e.message, 'error');
+    }
+}
+
+// 预约相关
+async function loadBookings() {
+    try {
+        bookings = await apiRequest('/bookings');
+        renderBookings();
+        updateBookingSelects();
+        updateStats();
+    } catch (e) {
+        showToast(e.message, 'error');
+    }
+}
+
+function renderBookings() {
+    const tbody = document.getElementById('bookings-tbody');
+    const empty = document.getElementById('bookings-empty');
+    const table = document.getElementById('bookings-table');
+
+    if (bookings.length === 0) {
+        table.style.display = 'none';
+        empty.style.display = 'block';
+        return;
+    }
+
+    table.style.display = 'table';
+    empty.style.display = 'none';
+
+    tbody.innerHTML = bookings.map(b => {
+        const days = calcDays(b.check_in_date, b.check_out_date);
+        const canSettle = b.status === 'active';
+        return `
+            <tr>
+                <td>${b.id}</td>
+                <td>${getPetEmoji(b.pet_type)} ${b.pet_name}</td>
+                <td>${b.owner_name}</td>
+                <td>${b.check_in_date}</td>
+                <td>${b.check_out_date}</td>
+                <td>${days}天</td>
+                <td>${formatYuan(b.daily_fee)}</td>
+                <td class="fee-yuan">${formatYuan(b.total_fee)}</td>
+                <td>${getStatusBadge(b.status)}</td>
+                <td>
+                    <div class="btn-group">
+                        <button class="btn btn-warning btn-sm" onclick="editBooking(${b.id})">编辑</button>
+                        ${canSettle ? `<button class="btn btn-success btn-sm" onclick="openSettleModal(${b.id})">结算</button>` : ''}
+                        <button class="btn btn-danger btn-sm" onclick="deleteBooking(${b.id})">删除</button>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function updateBookingSelects() {
+    const activeBookings = bookings.filter(b => b.status === 'active');
+    const options = activeBookings.map(b =>
+        `<option value="${b.id}">${getPetEmoji(b.pet_type)} ${b.pet_name} (${b.check_in_date} ~ ${b.check_out_date})</option>`
+    ).join('');
+    document.getElementById('record-booking').innerHTML = options;
+}
+
+function updateStats() {
+    const active = bookings.filter(b => b.status === 'active').length;
+    const completed = bookings.filter(b => b.status === 'completed').length;
+    document.getElementById('active-bookings-count').textContent = active;
+    document.getElementById('completed-bookings-count').textContent = completed;
+
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const monthlyTotal = bookings
+        .filter(b => b.status === 'completed' && b.check_out_date.startsWith(`${year}-${month}`))
+        .reduce((sum, b) => sum + b.total_fee, 0);
+    document.getElementById('bookings-monthly-income').textContent = formatYuan(monthlyTotal);
+}
+
+async function createBooking() {
+    const pet_id = parseInt(document.getElementById('booking-pet').value);
+    const check_in_date = document.getElementById('booking-checkin').value;
+    const check_out_date = document.getElementById('booking-checkout').value;
+    const daily_fee = parseInt(document.getElementById('booking-daily-fee').value);
+
+    if (!pet_id || !check_in_date || !check_out_date || !daily_fee) {
+        showToast('请填写所有必填项', 'error');
+        return;
+    }
+
+    try {
+        await apiRequest('/bookings', 'POST', { pet_id, check_in_date, check_out_date, daily_fee });
+        showToast('预约创建成功');
+        document.getElementById('booking-daily-fee').value = '';
+        document.getElementById('booking-preview').textContent = '';
+        loadBookings();
+    } catch (e) {
+        showToast(e.message, 'error');
+    }
+}
+
+async function editBooking(id) {
+    const booking = bookings.find(b => b.id === id);
+    if (!booking) return;
+
+    document.getElementById('edit-booking-id').value = booking.id;
+    document.getElementById('edit-booking-pet').value = booking.pet_id;
+    document.getElementById('edit-booking-checkin').value = booking.check_in_date;
+    document.getElementById('edit-booking-checkout').value = booking.check_out_date;
+    document.getElementById('edit-booking-daily-fee').value = booking.daily_fee;
+    document.getElementById('edit-booking-status').value = booking.status;
+    openModal('booking-modal');
+}
+
+async function updateBooking() {
+    const id = parseInt(document.getElementById('edit-booking-id').value);
+    const data = {
+        pet_id: parseInt(document.getElementById('edit-booking-pet').value),
+        check_in_date: document.getElementById('edit-booking-checkin').value,
+        check_out_date: document.getElementById('edit-booking-checkout').value,
+        daily_fee: parseInt(document.getElementById('edit-booking-daily-fee').value),
+        status: document.getElementById('edit-booking-status').value
+    };
+
+    try {
+        await apiRequest(`/bookings/${id}`, 'PUT', data);
+        showToast('更新成功');
+        closeModal('booking-modal');
+        loadBookings();
+        loadRecords();
+    } catch (e) {
+        showToast(e.message, 'error');
+    }
+}
+
+async function deleteBooking(id) {
+    if (!confirm('确定要删除该预约吗？相关照料记录也会被删除。')) return;
+    try {
+        await apiRequest(`/bookings/${id}`, 'DELETE');
+        showToast('删除成功');
+        loadBookings();
+        loadRecords();
+    } catch (e) {
+        showToast(e.message, 'error');
+    }
+}
+
+async function openSettleModal(id) {
+    document.getElementById('settle-booking-id').value = id;
+    document.getElementById('settle-result').innerHTML = '<p>正在计算...</p>';
+    openModal('settle-modal');
+
+    try {
+        const result = await apiRequest('/bookings/settle', 'POST', { booking_id: id });
+        const r = result;
+        document.getElementById('settle-result').innerHTML = `
+            <div class="settle-result">
+                <p><strong>宠物：</strong>${getPetEmoji(r.booking.pet_type)} ${r.booking.pet_name}</p>
+                <p><strong>寄养期：</strong>${r.booking.check_in_date} 至 ${r.booking.check_out_date}</p>
+                <p><strong>寄养天数：</strong>${r.days} 天</p>
+                <p><strong>每日费用：</strong>${formatYuan(r.booking.daily_fee)}</p>
+                <p style="font-size:18px; color:#27ae60; margin-top:10px;"><strong>总费用：${formatYuan(r.total_fee)}</strong></p>
+            </div>
+        `;
+    } catch (e) {
+        document.getElementById('settle-result').innerHTML = `<p style="color:red;">${e.message}</p>`;
+    }
+}
+
+async function confirmSettle() {
+    const id = parseInt(document.getElementById('settle-booking-id').value);
+    try {
+        await apiRequest(`/bookings/${id}`, 'PUT', { status: 'completed' });
+        showToast('结算成功！');
+        closeModal('settle-modal');
+        loadBookings();
+    } catch (e) {
+        showToast(e.message, 'error');
+    }
+}
+
+// 记录相关
+async function loadRecords() {
+    try {
+        records = await apiRequest('/daily-records');
+        renderRecords();
+    } catch (e) {
+        showToast(e.message, 'error');
+    }
+}
+
+function renderRecords() {
+    const tbody = document.getElementById('records-tbody');
+    const empty = document.getElementById('records-empty');
+    const table = document.getElementById('records-table');
+
+    if (records.length === 0) {
+        table.style.display = 'none';
+        empty.style.display = 'block';
+        return;
+    }
+
+    table.style.display = 'table';
+    empty.style.display = 'none';
+
+    const petMap = {};
+    pets.forEach(p => petMap[p.id] = p);
+
+    tbody.innerHTML = records.map(r => `
+        <tr>
+            <td>${r.id}</td>
+            <td>${getPetEmoji(petMap[r.pet_id]?.type || '其他')} ${r.pet_name}</td>
+            <td>${r.record_date}</td>
+            <td>${r.diet_status || '-'}</td>
+            <td>${getMentalBadge(r.mental_status)}</td>
+            <td>${r.notes || '-'}</td>
+            <td>
+                <button class="btn btn-warning btn-sm" onclick="editRecord(${r.id})">编辑</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteRecord(${r.id})">删除</button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+async function createRecord() {
+    const booking_id = parseInt(document.getElementById('record-booking').value);
+    const record_date = document.getElementById('record-date').value;
+    const mental_status = document.getElementById('record-mental').value;
+    const diet_status = document.getElementById('record-diet').value.trim();
+    const notes = document.getElementById('record-notes').value.trim();
+
+    if (!booking_id || !record_date || !mental_status) {
+        showToast('请填写所有必填项', 'error');
+        return;
+    }
+
+    try {
+        await apiRequest('/daily-records', 'POST', { booking_id, record_date, mental_status, diet_status, notes });
+        showToast('记录添加成功');
+        document.getElementById('record-diet').value = '';
+        document.getElementById('record-notes').value = '';
+        loadRecords();
+    } catch (e) {
+        showToast(e.message, 'error');
+    }
+}
+
+async function editRecord(id) {
+    const record = records.find(r => r.id === id);
+    if (!record) return;
+
+    document.getElementById('edit-record-id').value = record.id;
+    document.getElementById('edit-record-date').value = record.record_date;
+    document.getElementById('edit-record-mental').value = record.mental_status;
+    document.getElementById('edit-record-diet').value = record.diet_status || '';
+    document.getElementById('edit-record-notes').value = record.notes || '';
+    openModal('record-modal');
+}
+
+async function updateRecord() {
+    const id = parseInt(document.getElementById('edit-record-id').value);
+    const data = {
+        record_date: document.getElementById('edit-record-date').value,
+        mental_status: document.getElementById('edit-record-mental').value,
+        diet_status: document.getElementById('edit-record-diet').value.trim(),
+        notes: document.getElementById('edit-record-notes').value.trim()
+    };
+
+    try {
+        await apiRequest(`/daily-records/${id}`, 'PUT', data);
+        showToast('更新成功');
+        closeModal('record-modal');
+        loadRecords();
+    } catch (e) {
+        showToast(e.message, 'error');
+    }
+}
+
+async function deleteRecord(id) {
+    if (!confirm('确定要删除该记录吗？')) return;
+    try {
+        await apiRequest(`/daily-records/${id}`, 'DELETE');
+        showToast('删除成功');
+        loadRecords();
+    } catch (e) {
+        showToast(e.message, 'error');
+    }
+}
+
+// 收入统计
+async function loadIncome() {
+    try {
+        const data = await apiRequest('/monthly-income');
+        document.getElementById('income-month-title').textContent = `${data.year}年${data.month}月 收入统计`;
+        document.getElementById('income-total').textContent = formatYuan(data.total_income);
+        document.getElementById('income-count').textContent = `共完成 ${data.completed_bookings} 单寄养`;
+
+        const tbody = document.getElementById('income-tbody');
+        const empty = document.getElementById('income-empty');
+        const table = document.getElementById('income-table');
+
+        if (data.bookings.length === 0) {
+            table.style.display = 'none';
+            empty.style.display = 'block';
+            return;
+        }
+
+        table.style.display = 'table';
+        empty.style.display = 'none';
+
+        tbody.innerHTML = data.bookings.map(b => {
+            const pet = pets.find(p => p.id === b.pet_id) || { type: '其他' };
+            const days = calcDays(b.check_in_date, b.check_out_date);
+            return `
+                <tr>
+                    <td>${b.id}</td>
+                    <td>${getPetEmoji(pet.type)} ${b.pet_name}</td>
+                    <td>${b.owner_name}</td>
+                    <td>${b.check_in_date}</td>
+                    <td>${b.check_out_date}</td>
+                    <td>${days}天</td>
+                    <td>${formatYuan(b.daily_fee)}</td>
+                    <td class="fee-yuan">${formatYuan(b.total_fee)}</td>
+                </tr>
+            `;
+        }).join('');
+    } catch (e) {
+        showToast(e.message, 'error');
+    }
+}
+
+// 初始化
+async function init() {
+    initDates();
+    await loadPets();
+    await loadBookings();
+    await loadRecords();
+}
+
+init();
+</script>
+</body>
+</html>
